@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Item {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  description String
+  date        String
+  createdAt   DateTime    @default(now())
+
+  images      ImageItem[]
+  tags        TagItem[]
+}
+
+model ImageItem {
+  id      Int    @id @default(autoincrement())
+  idItem  Int
+  photo   String
+  createdAt   DateTime    @default(now())
+
+  item    Item   @relation(fields: [idItem], references: [id], onDelete: Cascade)
+}
+
+model Tag {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  createdAt   DateTime    @default(now())
+
+  tags        TagItem[]
+}
+
+model TagItem {
+  id      Int  @id @default(autoincrement())
+  idItem  Int
+  idTag   Int
+  createdAt   DateTime    @default(now())
+
+  item    Item @relation(fields: [idItem], references: [id], onDelete: Cascade)
+  tag     Tag  @relation(fields: [idTag], references: [id], onDelete: Cascade)
+}
