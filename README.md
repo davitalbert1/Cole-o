@@ -14,7 +14,7 @@ pnpm install
 bun install
 ```
 
-DataBase:
+DataBanl:
 
 ```bash
 npx prisma generate
@@ -47,7 +47,3 @@ pnpm dist
 # or
 bun dist
 ```
-
-Get the EXE:
-
-A ready version of the EXE will apear in the `Release` file

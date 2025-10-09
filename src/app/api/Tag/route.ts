@@ -8,7 +8,7 @@ export async function POST(req: Request) {
 
     if (!name) return NextResponse.json({ status: 400 });
 
-    const newTag = await prisma.tag.create({ data: { name } });
+    await prisma.tag.create({ data: { name } });
 
     return NextResponse.json({ status: 201 });
   } catch {

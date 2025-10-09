@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import { services } from "@/lib/prisma";
 import { TagItem } from "@/lib/types";
 
-export async function POST(req: Request) {
+export async function POST(request: Request) {
   try {
     const prisma = services.getPrisma();
-    const { name, description, date, images, tags } = await req.json();
+    const { name, description, date, images, tags } = await request.json();
 
     if (!(name || description || date || images) || images.length === 0)
       return NextResponse.json({ status: 400 });
@@ -34,15 +34,40 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const prisma = services.getPrisma();
-    const items = await prisma.item.findMany({
-      include: {
-        images: true,
-        tags: { include: { tag: true } },
-      },
-    });
+    const { search, page, limit } = Object.fromEntries(
+      request.nextUrl.searchParams.entries()
+    );
+
+    const term = search?.trim() ?? "";
+    const pageNumber = parseInt(page as string) || 1;
+    const pageLimit = parseInt(limit as string) || 12;
+    const skip = (pageNumber - 1) * pageLimit;
+
+    const where: any = {};
+
+    if (typeof term === "string" && term !== "" && term !== null) {
+      where.OR = [
+        { name: { contains: term, mode: "insensitive" } },
+        { description: { contains: term, mode: "insensitive" } },
+      ];
+    }
+
+    const [items, total] = await Promise.all([
+      prisma.item.findMany({
+        where,
+        include: {
+          images: true,
+          tags: { include: { tag: true } },
+        },
+        skip,
+        take: pageLimit,
+        orderBy: { id: "asc" },
+      }),
+      prisma.item.count({ where }),
+    ]);
 
     const formattedItems = items.map((item: { tags: TagItem[] }) => ({
       ...item,
@@ -52,7 +77,18 @@ export async function GET() {
       })),
     }));
 
-    return NextResponse.json(formattedItems, { status: 200 });
+    return NextResponse.json(
+      {
+        items: formattedItems,
+        pagination: {
+          total,
+          page: pageNumber,
+          limit: pageLimit,
+          totalPages: Math.ceil(total / pageLimit),
+        },
+      },
+      { status: 200 }
+    );
   } catch {
     return NextResponse.json({ status: 500 });
   }

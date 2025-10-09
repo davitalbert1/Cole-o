@@ -13,9 +13,19 @@ import { useTranslation } from "react-i18next";
 
 export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [items, setItems] = useState<Item[]>([]);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [previewImage, setPreviewImages] = useState<string[]>([]);
+  const [limit, setLimit] = useState(12);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 12,
+    totalPages: 1,
+  });
+  const [currentPage, setCurrentPage] = useState(1);
   const { t } = useTranslation();
 
   const [formData, setFormData] = useState({
@@ -56,19 +66,57 @@ export default function Home() {
     return false;
   };
 
-  const fetchItems = useCallback(async () => {
-    try {
-      const response = await fetch("/api/Item");
-      const data = await response.json();
-      setItems(data);
-    } catch {
-      toast.error(t("Erro ao buscar itens."));
-    }
-  }, [t]);
+  const fetchItems = useCallback(
+    async (
+      search: string = "",
+      page: number = 1,
+      limitItems: number = limit
+    ) => {
+      try {
+        const queryParts = [];
+        if (search) queryParts.push(`search=${encodeURIComponent(search)}`);
+        if (page) queryParts.push(`page=${page}`);
+        if (limitItems) queryParts.push(`limit=${limitItems}`);
+        const query = queryParts.length > 0 ? `?${queryParts.join("&")}` : "";
+
+        const response = await fetch(`/api/Item${query}`);
+        const data = await response.json();
+        setItems(data.items);
+        setPagination(data.pagination);
+      } catch {
+        toast.error(t("Erro ao buscar itens."));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t, limit]
+  );
+
+  const goNext = () => {
+    if (pagination.page >= pagination.totalPages) return;
+    const nextPage = currentPage + 1;
+    setCurrentPage(nextPage);
+    fetchItems(searchQuery, nextPage, limit);
+  };
+
+  const goPrev = () => {
+    if (pagination.page <= 1) return;
+    const prevPage = currentPage - 1;
+    setCurrentPage(prevPage);
+    fetchItems(searchQuery, prevPage, limit);
+  };
+
+  const handleSearch = () => {
+    fetchItems(searchQuery);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") handleSearch();
+  };
 
   useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+    fetchItems(searchQuery, currentPage, limit);
+  }, [limit]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -155,6 +203,19 @@ export default function Home() {
           <h1 className="text-2xl font-bold text-foreground">
             {t("Minha Coleção")}
           </h1>
+          <div className="flex mb-6">
+            <input
+              type="text"
+              placeholder={t("Pesquisar itens...")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1 p-2 rounded border border-gray-300"
+            />
+            <Button onClick={handleSearch} className="ml-2">
+              {t("Pesquisar")}
+            </Button>
+          </div>
           <Button onClick={() => setIsModalOpen(true)}>
             <CirclePlus /> {t("Adicionar Item")}
           </Button>
@@ -205,6 +266,37 @@ export default function Home() {
             <p className="text-gray-600">{t("Nenhum item encontrado.")}</p>
           )}
         </div>
+        {!loading && (
+          <>
+            <div className="flex justify-center mt-6 gap-4">
+              <Button disabled={currentPage === 1} onClick={goPrev}>
+                {t("Anterior")}
+              </Button>
+              <div className="flex items-center">
+                {t("Página")} {currentPage}
+              </div>
+              <Button
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={goNext}
+              >
+                {t("Próxima")}
+              </Button>
+            </div>
+            <div className="mb-4 flex justify-end">
+              <label className="mr-2">{t("Itens por página")}:</label>
+              <select
+                value={limit}
+                onChange={(e) => setLimit(Number(e.target.value))}
+                className="border px-2 py-1 rounded text-black bg-gray-600"
+              >
+                <option value={6}>6</option>
+                <option value={12}>12</option>
+                <option value={18}>18</option>
+                <option value={24}>24</option>
+              </select>
+            </div>
+          </>
+        )}
         <AddItemDialog
           isOpen={isModalOpen}
           setIsOpen={setIsModalOpen}
