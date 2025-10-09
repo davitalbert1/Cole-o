@@ -50,4 +50,4 @@ bun dist
 
 Get the EXE:
 
-A ready version of the EXE is the `Release` file
+A ready version of the EXE will apear in the `Release` file
