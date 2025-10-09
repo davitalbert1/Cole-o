@@ -47,3 +47,7 @@ pnpm dist
 # or
 bun dist
 ```
+
+Get the EXE:
+
+A ready version of the EXE is the `Release` file
