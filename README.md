@@ -14,7 +14,7 @@ pnpm install
 bun install
 ```
 
-DataBanl:
+DataBase:
 
 ```bash
 npx prisma generate
