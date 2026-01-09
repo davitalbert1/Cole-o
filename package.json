@@ -44,13 +44,16 @@
     "lint": "next lint",
     "compile": "electron .",
     "dist": "next build && electron-builder --windows",
-    "i": "npm install && npx prisma generate"
+    "i": "npm install && npx prisma generate",
+    "tauri": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "@radix-ui/react-dialog": "^1.1.6",
     "@radix-ui/react-label": "^2.1.2",
     "@radix-ui/react-slot": "^1.1.2",
+    "@tauri-apps/api": "^2.9.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^25.3.2",
@@ -67,6 +70,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4.1.11",
+    "@tauri-apps/cli": "^2.9.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "electron": "^36.5.0",
